@@ -57,4 +57,4 @@ jobs:
             aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin ${{ env.IMAGE_REPOSITORY }}
             docker pull ${{ env.IMAGE_REPOSITORY }}/docker-pro-f:${{ github.sha }}
             docker rm -f ammar-app || true
-            docker run -itd -p 5000:5000 --name ammar-app ${{ env.IMAGE_REPOSITORY }}/ammar-app:${{ github.sha }}
+            docker run -d --restart unless-stopped -p 5000:5000 --name ammar-app ${{ env.IMAGE_REPOSITORY }}/docker-pro-f:${{ github.sha }}
