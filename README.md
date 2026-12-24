@@ -38,6 +38,7 @@ Flask Web Application
    v
 Port 5000
 ```
+![AWS Docker CI/CD Architecture](screenshots/Architecture.png)
 
 ## Technologies Used
 
