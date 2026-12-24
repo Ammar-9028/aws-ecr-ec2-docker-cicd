@@ -1,195 +1,107 @@
-# AWS Docker CI/CD Pipeline using GitHub Actions, Amazon ECR & EC2
+# AWS ECR + EC2 Docker CI/CD Pipeline
 
-![Project Banner](screenshots/Architecture.png)
+An end-to-end DevOps project that automates Docker image building, pushing to Amazon ECR, and deploying the application on an AWS EC2 instance using GitHub Actions.
 
 ## Project Overview
 
-This project demonstrates an automated Docker CI/CD pipeline using GitHub Actions, Amazon Elastic Container Registry (ECR), and AWS EC2.
+This project demonstrates an automated CI/CD pipeline using GitHub Actions, Docker, Amazon Elastic Container Registry (ECR), and Amazon EC2.
 
-Whenever a developer pushes code to the GitHub `main` branch, GitHub Actions automatically builds a Docker image, pushes it to Amazon ECR, and deploys the application to an Ubuntu EC2 instance using SSH.
-
-The application runs inside a Docker container and is accessible through the EC2 public IP.
+Whenever code is pushed to the `main` branch, GitHub Actions automatically builds the Docker image, pushes it to Amazon ECR, and deploys the latest application container to an EC2 instance through SSH.
 
 ## Architecture
 
-![AWS Docker CI/CD Architecture](screenshots/Architecture.png)
-
-### Deployment Flow
-
-1. Developer pushes code to GitHub.
-2. GitHub Actions automatically triggers the workflow.
-3. GitHub Actions checks out the source code.
-4. AWS credentials are configured using GitHub Secrets.
-5. GitHub Actions authenticates with Amazon ECR.
-6. Docker builds the application image.
-7. The image is tagged using the Git commit SHA.
-8. The Docker image is pushed to Amazon ECR.
-9. GitHub Actions connects to the EC2 instance using SSH.
-10. EC2 authenticates with ECR and pulls the new image.
-11. The previous Docker container is removed.
-12. A new container is started with the latest application image.
+![AWS Docker CI/CD Architecture](./screenshots/Architecture.png..png)
 
 ## Technologies Used
 
-- **Cloud Platform:** Amazon Web Services (AWS)
-- **Compute:** Amazon EC2 (Ubuntu)
-- **Containerization:** Docker
-- **Container Registry:** Amazon ECR
-- **CI/CD:** GitHub Actions
-- **Version Control:** Git and GitHub
-- **Programming:** Python
-- **Web Framework:** Flask
-- **Remote Deployment:** SSH
-- **Access Management:** AWS IAM and GitHub Secrets
+- AWS EC2
+- Amazon ECR
+- Docker
+- GitHub Actions
+- Git and GitHub
+- Linux (Ubuntu)
+- Python Flask
+- SSH
+- AWS CLI
 
-## Project Configuration
+## CI/CD Workflow
 
-| Component | Configuration |
-|---|---|
-| AWS Region | us-east-2 |
-| ECR Repository | docker-pro-f |
-| EC2 Operating System | Ubuntu |
-| Docker Container | ammar-app |
-| Application Port | 5000 |
-| Deployment Trigger | Push to main |
+1. Developer pushes code to the GitHub repository.
+2. GitHub Actions workflow is triggered automatically.
+3. The source code is checked out.
+4. AWS credentials are configured using GitHub Secrets.
+5. GitHub Actions authenticates with Amazon ECR.
+6. Docker image is built from the Dockerfile.
+7. The Docker image is pushed to Amazon ECR with the Git commit SHA as its tag.
+8. GitHub Actions connects to the EC2 instance using SSH.
+9. EC2 authenticates with Amazon ECR and pulls the new image.
+10. The previous application container is removed.
+11. A new Docker container is started with the updated image.
+12. The application becomes accessible through the EC2 public IP on port `5000`.
 
-## Repository Structure
+## Project Structure
 
 ```text
 aws-ecr-ec2-docker-cicd/
 │
 ├── .github/
 │   └── workflows/
-│       └── deploy.yml
+│       └── main.yml
 │
 ├── screenshots/
 │   ├── Architecture.png
-│   └── (Project screenshots)
+│   └── .gitkeep
 │
 ├── app.py
-├── requirements.txt
 ├── Dockerfile
-├── .dockerignore
-├── .gitignore
+├── requirements.txt
 └── README.md
 ```
 
-## CI/CD Pipeline Implementation
+## AWS Configuration
 
-### 1. Source Code Management
+### 1. Amazon ECR
 
-The application source code is maintained in GitHub.
+Created an ECR repository to store Docker images.
 
-A push to the `main` branch triggers the GitHub Actions workflow.
+ECR Repository Name:
 
-### 2. Docker Image Build
+`docker-pro-f`
 
-GitHub Actions checks out the repository and builds the Docker image using the Dockerfile.
+AWS Region:
 
-### 3. Amazon ECR Integration
+`us-east-2`
 
-The generated Docker image is tagged with the Git commit SHA and pushed to the private Amazon ECR repository.
+### 2. Amazon EC2
 
-### 4. Automated EC2 Deployment
+Created an Ubuntu EC2 instance to host and run the Docker container.
 
-GitHub Actions connects to the Ubuntu EC2 instance through SSH.
+Installed and configured:
 
-The deployment script:
-- Authenticates with Amazon ECR.
-- Pulls the latest Docker image.
-- Removes the previous application container.
-- Starts a new container.
+- Docker
+- AWS CLI
+- SSH access
 
-### 5. Application Verification
+### 3. GitHub Secrets
 
-The deployed Flask application is accessed through the EC2 public IP on port 5000.
+Configured the following GitHub repository secrets:
 
-## Run the Application Locally
-
-Build the Docker image:
-
-```bash
-docker build -t docker-pro-f .
-```
-
-Run the container:
-
-```bash
-docker run -d -p 5000:5000 --name ammar-app docker-pro-f
-```
-
-Check running containers:
-
-```bash
-docker ps
-```
-
-Open the application:
-
-```text
-http://localhost:5000
-```
-
-Stop and remove the container:
-
-```bash
-docker rm -f ammar-app
-```
-
-## AWS Resources Required
-
-- Amazon EC2 Ubuntu instance.
-- Private Amazon ECR repository.
-- AWS IAM permissions for ECR access.
-- AWS CLI installed on EC2.
-- Docker installed and configured on EC2.
-- EC2 Security Group allowing application traffic on TCP port 5000.
-
-## GitHub Actions Secrets
-
-The following GitHub repository secrets are configured:
-
-| Secret | Purpose |
+| Secret Name | Purpose |
 |---|---|
-| AWS_ACCESS_KEY_ID | AWS authentication |
-| AWS_SECRET_ACCESS_KEY | AWS authentication |
-| IPADDRESS | EC2 public IP address |
-| KEY | EC2 SSH private key |
+| `AWS_ACCESS_KEY_ID` | AWS access key |
+| `AWS_SECRET_ACCESS_KEY` | AWS secret access key |
+| `IPADDRESS` | EC2 public IP address |
+| `KEY` | EC2 SSH private key |
 
-**Security Note:** Never commit AWS credentials or private SSH keys to GitHub. Use least-privilege IAM permissions, rotate exposed credentials, and consider GitHub OIDC for improved authentication without long-lived AWS access keys.
+**Note:** These secrets are stored securely in GitHub Actions and are not hardcoded in the source code.
 
-## Project Screenshots
+## GitHub Actions Pipeline
 
-The following screenshots demonstrate the actual project implementation.
+The workflow automatically performs the following operations:
 
-1. GitHub Actions Workflow – Successful pipeline execution.
-2. Amazon ECR – Docker image successfully pushed.
-3. EC2 Terminal – Docker container running.
-4. Web Application – Successfully deployed Flask application.
-
-*Screenshots will be added to the `screenshots/` directory.*
-
-## Key Learnings
-
-- Implemented an automated CI/CD pipeline.
-- Built and managed Docker images.
-- Integrated GitHub Actions with AWS.
-- Pushed and pulled Docker images using Amazon ECR.
-- Automated application deployment on EC2 using SSH.
-- Managed Docker containers on Ubuntu.
-- Worked with AWS IAM and GitHub Secrets.
-- Troubleshot Docker build, image naming, and deployment errors.
-
-## Project Outcome
-
-Successfully implemented an automated Docker deployment pipeline where a GitHub code push triggers image creation, ECR image publishing, and application deployment on an AWS EC2 instance.
-
-This project demonstrates practical experience with Docker, AWS, GitHub Actions, CI/CD automation, and cloud deployment.
-
-## Author
-
-**Mohammed Ammar Iqbal Ahmed**
-
-GitHub: [Ammar-9028](https://github.com/Ammar-9028)
-
-Project Repository: [AWS Docker CI/CD Pipeline](https://github.com/Ammar-9028/aws-ecr-ec2-docker-cicd)
+- Checkout source code
+- Configure AWS credentials
+- Login to Amazon ECR
+- Build Docker image
+- Push image to ECR
+- Connect
