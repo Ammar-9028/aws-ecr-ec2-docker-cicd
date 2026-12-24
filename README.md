@@ -1,66 +1,90 @@
 # AWS Docker CI/CD Pipeline using GitHub Actions, Amazon ECR & EC2
 
-An end-to-end DevOps project that builds a Docker image from a GitHub repository, pushes it to Amazon Elastic Container Registry (ECR), and deploys it to an Ubuntu EC2 instance using AWS Systems Manager (SSM).
+## Project Overview
+
+This project demonstrates an automated CI/CD pipeline that builds a Docker image, pushes it to Amazon Elastic Container Registry (ECR), and deploys the application to an Ubuntu EC2 instance using GitHub Actions and SSH.
+
+Whenever code is pushed to the `main` branch, GitHub Actions automatically builds and deploys the latest application version.
 
 ## Architecture
 
 ```text
-Developer pushes code
-        |
-        v
+Developer
+   |
+   v
 GitHub Repository
-        |
-        v
-GitHub Actions Workflow
-        |
-        v
-Build Docker Image
-        |
-        v
-Amazon ECR (private image registry)
-        |
-        v
-AWS Systems Manager Run Command
-        |
-        v
-Ubuntu EC2 (Docker pulls image)
-        |
-        v
-Docker Container :80 -> :5000
-        |
-        v
+   |
+   v
+GitHub Actions
+   |
+   v
+Docker Image Build
+   |
+   v
+Amazon ECR
+   |
+   v
+SSH Connection
+   |
+   v
+Ubuntu EC2 Instance
+   |
+   v
+Docker Pull & Run
+   |
+   v
 Flask Web Application
+   |
+   v
+Port 5000
 ```
 
-## Tech Stack
+## Technologies Used
 
 - AWS EC2 (Ubuntu)
-- AWS IAM and GitHub OIDC
 - Amazon ECR
-- AWS Systems Manager (SSM)
+- AWS IAM
 - Docker
 - GitHub Actions
-- Python and Flask
+- Git
+- Python
+- Flask
+- SSH
 
-## How the pipeline works
+## CI/CD Workflow
 
-1. A developer pushes a change to the `main` branch.
-2. GitHub Actions checks out the repository.
-3. GitHub authenticates to AWS using OIDC (no long-lived AWS access keys stored in GitHub).
-4. GitHub Actions builds the Docker image.
-5. The image is tagged with the Git commit SHA and pushed to Amazon ECR.
-6. GitHub Actions calls AWS Systems Manager to run deployment commands on EC2.
-7. EC2 authenticates to ECR using its attached IAM instance role and pulls the new image.
-8. The previous container is replaced and the new container is started.
-9. The workflow checks the `/health` endpoint before reporting success.
+1. Developer pushes code to the GitHub `main` branch.
+2. GitHub Actions automatically triggers the workflow.
+3. GitHub Actions checks out the source code.
+4. AWS credentials are configured using GitHub Secrets.
+5. GitHub Actions authenticates with Amazon ECR.
+6. Docker builds the application image.
+7. The image is tagged using the Git commit SHA.
+8. The Docker image is pushed to Amazon ECR.
+9. GitHub Actions connects to the EC2 instance using SSH.
+10. EC2 authenticates with ECR and pulls the latest image.
+11. The previous application container is removed.
+12. A new Docker container is started.
 
-## Repository structure
+## Docker Image Details
+
+ECR Repository: `docker-pro-f`
+
+AWS Region: `us-east-2`
+
+Container Name: `ammar-app`
+
+Application Port: `5000`
+
+## Project Structure
 
 ```text
-.
+aws-ecr-ec2-docker-cicd/
+│
 ├── .github/
 │   └── workflows/
 │       └── deploy.yml
+│
 ├── app.py
 ├── requirements.txt
 ├── Dockerfile
@@ -69,95 +93,82 @@ Flask Web Application
 └── README.md
 ```
 
-## Run locally with Docker
+## Run Locally
+
+Build Docker image:
 
 ```bash
-docker build -t devops-demo-app .
-docker run -d --name devops-demo-app -p 5000:5000 devops-demo-app
+docker build -t docker-pro-f .
 ```
 
-Open:
-
-- Application: `http://localhost:5000`
-- Health check: `http://localhost:5000/health`
-
-Stop and remove the local container:
+Run the container:
 
 ```bash
-docker rm -f devops-demo-app
+docker run -d -p 5000:5000 --name ammar-app docker-pro-f
 ```
 
-## AWS setup prerequisites
+Open the application:
 
-Create these AWS resources before enabling the workflow:
+`http://localhost:5000`
 
-### 1. ECR repository
+Stop and remove the container:
 
-Create a private ECR repository. Set its exact name in the GitHub repository variable `ECR_REPOSITORY`.
+```bash
+docker rm -f ammar-app
+```
 
-### 2. EC2 instance
+## AWS Configuration
 
-Launch an Ubuntu EC2 instance and install Docker. Attach an EC2 instance profile with:
-- ECR read access (for example, `AmazonEC2ContainerRegistryReadOnly`)
-- SSM managed-instance permissions (for example, `AmazonSSMManagedInstanceCore`)
+### Amazon ECR
 
-Ensure the SSM Agent is installed and the instance is online in Systems Manager.
+- Created a private ECR repository.
+- Repository name: `docker-pro-f`.
+- Used ECR to store Docker images.
 
-Allow inbound TCP port 80 from the audiences that should access the demo. Do not expose SSH to the whole internet; restrict it to a trusted IP if SSH is required for administration.
+### Amazon EC2
 
-The Ubuntu user running SSM commands must be able to run Docker without an interactive sudo prompt. Configure Docker permissions carefully and verify the SSM command execution user on your AMI.
+- Used an Ubuntu EC2 instance.
+- Installed and configured Docker.
+- Configured AWS CLI.
+- Configured EC2 permissions to pull images from ECR.
+- Deployed the application inside a Docker container.
 
-### 3. GitHub OIDC IAM role
+### GitHub Secrets
 
-Configure an AWS IAM identity provider for `token.actions.githubusercontent.com` and create a role trusted by your GitHub repository. Restrict the trust policy to this repository and the `main` branch.
+Configured the following repository secrets:
 
-The GitHub Actions role needs permissions to:
-- Authenticate to ECR and push images to the selected repository.
-- Send SSM commands to the selected EC2 instance.
-- Read the SSM command invocation result.
+- `AWS_ACCESS_KEY_ID`
+- `AWS_SECRET_ACCESS_KEY`
+- `IPADDRESS`
+- `KEY`
 
-Use least-privilege policies scoped to your ECR repository and EC2 instance where possible.
+These are used by GitHub Actions to authenticate with AWS and connect to EC2.
 
-## GitHub repository variables
+**Security:** Never store actual credentials or private SSH keys in the repository. Use restricted IAM permissions and rotate exposed credentials. OIDC can be implemented as a future security improvement.
 
-In GitHub, open **Settings → Secrets and variables → Actions → Variables** and add:
+## Deployment Verification
 
-| Variable | Example / value |
-|---|---|
-| `AWS_REGION` | `us-east-2` |
-| `ECR_REPOSITORY` | `devops-demo-app` |
-| `EC2_INSTANCE_ID` | `i-xxxxxxxxxxxxxxxxx` |
-| `AWS_ROLE_ARN` | `arn:aws:iam::123456789012:role/github-actions-ecr-ec2-deploy` |
+After successful deployment:
 
-Replace all example values with your own AWS resource details. Do not copy the example account ID or instance ID.
+- Verified successful GitHub Actions workflow execution.
+- Verified Docker image was pushed to Amazon ECR.
+- Verified EC2 successfully pulled the image.
+- Verified the Docker container was running.
+- Opened the application through the EC2 public IP and port `5000`.
 
-No AWS access key or secret access key is required in GitHub because this workflow uses OIDC.
+## Key Learnings
 
-## Deploy
-
-1. Push this repository to GitHub.
-2. Create the AWS resources and GitHub variables described above.
-3. Push a commit to the `main` branch, or manually run the workflow from the GitHub Actions tab.
-4. Check the workflow logs for successful ECR push, SSM deployment, and health check.
-
-After deployment, open `http://EC2_PUBLIC_IP/` and `http://EC2_PUBLIC_IP/health`.
-
-## Cleanup to avoid AWS charges
-
-When finished testing:
-- Stop or terminate the EC2 instance.
-- Delete the ECR image and repository if no longer needed.
-- Remove unused IAM roles and policies created only for this lab.
-- Review other AWS resources created during testing.
-
-## Security notes
-
-- Never commit AWS access keys, secret keys, `.pem` files, or `.env` files.
-- GitHub Actions uses OIDC rather than long-lived AWS credentials.
-- EC2 uses an instance role to pull from ECR.
-- Keep IAM permissions scoped to the resources used by this project.
-- Restrict inbound network access and use HTTPS before exposing a real production application.
+- Building Docker images.
+- Pushing and pulling images from Amazon ECR.
+- Automating deployments using GitHub Actions.
+- Connecting to EC2 using SSH.
+- Managing Docker containers.
+- Working with AWS IAM and GitHub Secrets.
+- Troubleshooting CI/CD deployment failures.
 
 ## Author
 
-Add your name and GitHub profile here.
+**Mohammed Ammar Iqbal Ahmed**
+
+GitHub: https://github.com/Ammar-9028
+
